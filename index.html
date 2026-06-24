@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>跳绳赚奖励 💰</title>
+<style>
+  :root{--bg:#f5f0eb;--card:#fff;--accent:#4caf50;--gold:#f0a040;--red:#e0556a;--text:#333;--muted:#999}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:40px}
+  .header{background:linear-gradient(135deg,#4caf50,#66bb6a);color:#fff;padding:28px 20px;text-align:center;border-radius:0 0 24px 24px}
+  .header h1{font-size:24px;margin-bottom:4px}
+  .header .sub{font-size:13px;opacity:0.85}
+  .big-goal{display:flex;justify-content:center;gap:20px;margin-top:20px}
+  .goal-item{text-align:center;background:rgba(255,255,255,0.15);border-radius:16px;padding:14px 18px;min-width:80px}
+  .goal-item .num{font-size:32px;font-weight:700}
+  .goal-item .lbl{font-size:11px;opacity:0.8;margin-top:2px}
+  .goal-item .yuan{font-size:14px}
+  .card{background:var(--card);border-radius:16px;padding:20px;margin:16px;box-shadow:0 2px 12px rgba(0,0,0,0.06)}
+  .card h3{font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .today-section{text-align:center}
+  .today-big{font-size:64px;font-weight:700;color:var(--text);line-height:1.1}
+  .today-big.done{color:var(--accent)}
+  .today-sub{font-size:14px;color:var(--muted);margin:4px 0 16px}
+  .today-status{font-size:18px;font-weight:700;padding:8px 20px;border-radius:25px;display:inline-block}
+  .today-status.pending{background:#f5f5f5;color:var(--muted)}
+  .today-status.done{background:#e8f5e9;color:var(--accent)}
+  .input-row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap;justify-content:center}
+  .input-row button{padding:12px 18px;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer;transition:.2s}
+  .input-row button:active{transform:scale(0.96)}
+  .btn-add{background:var(--accent);color:#fff}
+  .btn-undo{background:#fff;color:var(--red);border:2px solid var(--red)}
+  .btn-custom{background:#fff;color:var(--accent);border:2px solid var(--accent)}
+  .progress-bar{height:16px;background:#eee;border-radius:8px;overflow:hidden;margin:8px 0}
+  .progress-bar .fill{height:100%;background:linear-gradient(90deg,#4caf50,#66bb6a);border-radius:8px;transition:.5s;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:700}
+  .track-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}
+  .track-dot{aspect-ratio:1;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+  .track-dot.done{background:var(--accent);color:#fff}
+  .track-dot.miss{background:#f0f0f0;color:#ccc}
+  .track-dot.today{border:3px solid var(--accent)}
+  .tabs{display:flex;margin:16px;gap:4px}
+  .tab{flex:1;text-align:center;padding:8px;border-radius:8px;font-size:13px;cursor:pointer;background:#fff;border:1px solid #eee}
+  .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .record-item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0}
+  .record-item .date{font-size:14px}
+  .record-item .count{font-size:18px;font-weight:700}
+  .record-item .count.done{color:var(--accent)}
+  .badge-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .badge{text-align:center;padding:14px 8px;border-radius:12px;background:#fafafa}
+  .badge.earned{background:#e8f5e9;border:2px solid var(--accent)}
+  .badge.locked{opacity:0.4;filter:grayscale(1)}
+  .badge .icon{font-size:36px;margin-bottom:4px}
+  .badge .name{font-size:12px;font-weight:600}
+  .celebration{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:100;justify-content:center;align-items:center}
+  .celebration.show{display:flex}
+  .celebration-box{background:#fff;border-radius:20px;padding:32px 24px;text-align:center;max-width:320px;animation:bounce .3s}
+  @keyframes bounce{0%{transform:scale(0.8)}50%{transform:scale(1.05)}100%{transform:scale(1)}}
+  .celebration-box .emoji{font-size:64px}
+  .celebration-box .msg{font-size:20px;font-weight:700;margin:12px 0}
+  .celebration-box .detail{font-size:14px;color:var(--muted);margin:4px 0}
+  .celebration-box button{margin-top:16px;padding:12px 40px;border-radius:25px;background:var(--accent);color:#fff;border:none;font-size:16px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🏆 跳绳赚奖励</h1>
+  <div class="sub" id="today-date"></div>
+  <div class="big-goal">
+    <div class="goal-item"><div class="yuan">目标</div><div class="num">1000</div><div class="lbl">个/天</div></div>
+    <div class="goal-item"><div class="yuan">奖励</div><div class="num">¥10</div><div class="lbl">元/天</div></div>
+    <div class="goal-item"><div class="yuan">已赚</div><div class="num" id="total-earned">¥0</div><div class="lbl" id="earned-days">0/90天</div></div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('today')">📝 今天</div>
+  <div class="tab" onclick="switchTab('track')">📅 打卡</div>
+  <div class="tab" onclick="switchTab('history')">📋 历史</div>
+  <div class="tab" onclick="switchTab('badge')">🏅 成就</div>
+</div>
+
+<div id="tab-today">
+<div class="card today-section">
+  <div class="today-sub" id="today-status-text">今天还没开始哦</div>
+  <div class="today-big" id="today-count-display">0</div>
+  <div class="today-sub">个</div>
+  <div class="today-status pending" id="goal-status">目标 1000 个</div>
+
+  <div class="input-row" style="margin-top:20px">
+    <button class="btn-add" onclick="addCount(100)">+100</button>
+    <button class="btn-add" onclick="addCount(200)">+200</button>
+    <button class="btn-add" onclick="addCount(500)">+500</button>
+  </div>
+  <div class="input-row">
+    <button class="btn-custom" onclick="addCustom()">✏️ 自定义</button>
+    <button class="btn-undo" onclick="undoLast()">↩ 撤销</button>
+  </div>
+</div>
+</div>
+
+<div id="tab-track" style="display:none">
+<div class="card">
+  <h3>📅 90 天挑战进度</h3>
+  <div class="progress-bar"><div class="fill" id="goal-bar" style="width:0%">0%</div></div>
+  <div style="text-align:center;margin:8px 0;font-size:14px" id="goal-summary"></div>
+  <div class="track-row" id="track-grid"></div>
+  <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px">🟢 完成 · ⚪ 未达标 · 边框=今天</p>
+</div>
+</div>
+
+<div id="tab-history" style="display:none">
+<div class="card">
+  <h3>📋 最近记录</h3>
+  <div id="record-list"></div>
+</div>
+</div>
+
+<div id="tab-badge" style="display:none">
+<div class="card">
+  <h3>🏅 成就勋章</h3>
+  <div class="badge-grid" id="badge-list"></div>
+</div>
+</div>
+
+<div class="celebration" id="celebration">
+  <div class="celebration-box">
+    <div class="emoji" id="cele-emoji">💰</div>
+    <div class="msg" id="cele-msg"></div>
+    <div class="detail" id="cele-detail"></div>
+    <button onclick="closeCele()">太棒了！</button>
+  </div>
+</div>
+
+<script>
+// ── Data ────────────────────────────────────────────
+const STORAGE_KEY = 'jump_rope_v3';
+const DAILY_GOAL = 1000;
+const REWARD_PER_DAY = 10;
+const TOTAL_DAYS = 90;
+const TOTAL_REWARD = TOTAL_DAYS * REWARD_PER_DAY;
+
+let data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"records":{}}');
+
+const BADGES = [
+  {id:1,icon:'🎯',name:'首日达标',condition:'第1天完成'},
+  {id:2,icon:'🔥',name:'连续7天',condition:'连续7天达标'},
+  {id:3,icon:'💪',name:'连续30天',condition:'连续30天达标'},
+  {id:4,icon:'⚡',name:'单日2000',condition:'单日突破2000'},
+  {id:5,icon:'🏅',name:'赚到100元',condition:'累计奖励100元'},
+  {id:6,icon:'🎖️',name:'赚到300元',condition:'累计奖励300元'},
+  {id:7,icon:'👑',name:'赚到500元',condition:'累计奖励500元'},
+  {id:8,icon:'🏆',name:'挑战完成',condition:'90天全部达标'},
+  {id:9,icon:'🚀',name:'单日3000',condition:'单日突破3000'},
+];
+
+function today(){return new Date().toISOString().split('T')[0]}
+function getDay(d){return (data.records||{})[d]||0}
+function dayDone(d){return getDay(d) >= DAILY_GOAL}
+
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  render();
+}
+
+function addCount(n){
+  const d = today();
+  if(!data.records) data.records = {};
+  data.records[d] = (data.records[d]||0) + n;
+  save();
+  // Check if just hit goal
+  if(data.records[d] >= DAILY_GOAL && data.records[d] - n < DAILY_GOAL){
+    setTimeout(()=>{
+      const earned = countEarned();
+      document.getElementById('cele-emoji').textContent = '💰';
+      document.getElementById('cele-msg').textContent = '今天达标了！';
+      document.getElementById('cele-detail').textContent = '赚到 ¥'+REWARD_PER_DAY+' · 累计 ¥'+earned;
+      document.getElementById('celebration').classList.add('show');
+    }, 500);
+  }
+}
+
+function addCustom(){
+  const n = parseInt(prompt('输入跳绳个数：','200')) || 0;
+  if(n>0) addCount(n);
+}
+
+function undoLast(){
+  const d = today();
+  const count = getDay(d);
+  if(count <= 0) return;
+  [500,200,100,1].some(n=>{
+    if(count>=n){data.records[d]=Math.max(0,count-n);if(data.records[d]===0)delete data.records[d];return true}
+    return false;
+  });
+  save();
+}
+
+function countEarned(){
+  let days = 0;
+  for(let i=0;i<TOTAL_DAYS;i++){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    if(dayDone(d.toISOString().split('T')[0])) days++;
+  }
+  return days * REWARD_PER_DAY;
+}
+
+function countConsecutive(){
+  let streak = 0, check = new Date();
+  for(let i=0;i<365;i++){
+    if(dayDone(check.toISOString().split('T')[0])){streak++;check.setDate(check.getDate()-1)}
+    else break;
+  }
+  return streak;
+}
+
+function render(){
+  const d = today();
+  document.getElementById('today-date').textContent = '📅 ' + d;
+
+  const todaysCount = getDay(d);
+  const done = todaysCount >= DAILY_GOAL;
+  const display = document.getElementById('today-count-display');
+  display.textContent = todaysCount;
+  display.className = 'today-big' + (done?' done':'');
+
+  const status = document.getElementById('goal-status');
+  status.textContent = done ? '✅ 今日达标！赚 ¥'+REWARD_PER_DAY : '还差 '+(DAILY_GOAL-todaysCount)+' 个达标';
+  status.className = 'today-status ' + (done?'done':'pending');
+
+  document.getElementById('today-status-text').textContent = done ? '🎉 目标完成！' : (todaysCount>0?'继续加油！💪':'今天还没开始哦');
+
+  const earned = countEarned();
+  const earnedDays = Math.floor(earned / REWARD_PER_DAY);
+  document.getElementById('total-earned').textContent = '¥'+earned;
+  document.getElementById('earned-days').textContent = earnedDays+'/'+TOTAL_DAYS+'天';
+
+  // Goal bar
+  const pct = Math.round(earnedDays/TOTAL_DAYS*100);
+  const bar = document.getElementById('goal-bar');
+  bar.style.width = pct+'%';
+  bar.textContent = pct>5 ? pct+'%' : '';
+
+  document.getElementById('goal-summary').textContent = '已完成 '+earnedDays+' 天 · 已赚 ¥'+earned+' · 目标 ¥'+TOTAL_REWARD;
+
+  // Track grid (last 90 days)
+  const trackHTML = [];
+  for(let i=TOTAL_DAYS-1;i>=0;i--){
+    const dt = new Date(); dt.setDate(dt.getDate()-i);
+    const ds = dt.toISOString().split('T')[0];
+    const isDone = dayDone(ds);
+    const isToday = ds === d;
+    trackHTML.push(`<div class="track-dot ${isDone?'done':'miss'} ${isToday?'today':''}" title="${ds}: ${getDay(ds)}个">${dt.getDate()}</div>`);
+  }
+  document.getElementById('track-grid').innerHTML = trackHTML.join('');
+
+  // History
+  const all = Object.entries(data.records||{}).sort((a,b)=>b[0].localeCompare(a[0]));
+  document.getElementById('record-list').innerHTML = all.length===0
+    ? '<div style="text-align:center;color:var(--muted);padding:20px">还没有记录，开始跳绳吧！💪</div>'
+    : all.slice(0,30).map(([date,count])=>`
+      <div class="record-item">
+        <span class="date">${date} ${getDayName(date)}</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          ${count>=DAILY_GOAL?'<span style="color:var(--accent)">✅</span>':''}
+          <span class="count ${count>=DAILY_GOAL?'done':''}">${count}</span> 个
+          ${count>=DAILY_GOAL?`<span style="font-size:12px;color:var(--accent)">+¥${REWARD_PER_DAY}</span>`:''}
+        </div>
+      </div>`).join('');
+
+  // Badges
+  const streak = countConsecutive();
+  const maxDay = Math.max(0, ...Object.values(data.records||{}));
+  document.getElementById('badge-list').innerHTML = BADGES.map(b=>{
+    let earned = false;
+    if(b.id===1) earned = earnedDays >= 1;
+    if(b.id===2) earned = streak >= 7;
+    if(b.id===3) earned = streak >= 30;
+    if(b.id===4) earned = maxDay >= 2000;
+    if(b.id===5) earned = earned >= 100;
+    if(b.id===6) earned = earned >= 300;
+    if(b.id===7) earned = earned >= 500;
+    if(b.id===8) earned = earnedDays >= TOTAL_DAYS;
+    if(b.id===9) earned = maxDay >= 3000;
+    return `<div class="badge ${earned?'earned':'locked'}">
+      <div class="icon">${b.icon}</div>
+      <div class="name">${b.name}</div>
+    </div>`;
+  }).join('');
+}
+
+function getDayName(ds){
+  return ['周日','周一','周二','周三','周四','周五','周六'][new Date(ds+'T00:00:00').getDay()];
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('[id^="tab-"]').forEach(p=>p.style.display='none');
+  document.querySelector(`.tab:nth-child(${{today:1,track:2,history:3,badge:4}[name]})`).classList.add('active');
+  document.getElementById('tab-'+name).style.display='';
+}
+
+function closeCele(){document.getElementById('celebration').classList.remove('show')}
+
+render();
+</script>
+</body>
+</html>
